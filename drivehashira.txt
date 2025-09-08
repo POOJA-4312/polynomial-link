@@ -1,0 +1,95 @@
+import java.math.BigInteger;
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+
+    // Lagrange interpolation to compute constant term (at x=0)
+    public static BigInteger lagrangeConstant(List<BigInteger> x, List<BigInteger> y) {
+        BigInteger result = BigInteger.ZERO;
+
+        for (int i = 0; i < x.size(); i++) {
+            BigInteger term = y.get(i);
+            for (int j = 0; j < x.size(); j++) {
+                if (i != j) {
+                    // (0 - xj) / (xi - xj)
+                    term = term.multiply(x.get(j).negate())
+                               .divide(x.get(i).subtract(x.get(j)));
+                }
+            }
+            result = result.add(term);
+        }
+        return result;
+    }
+
+    // Function to parse JSON string and compute C
+    public static void solve(String jsonData) {
+        // Extract n and k
+        Matcher mN = Pattern.compile("\"n\"\\s*:\\s*(\\d+)").matcher(jsonData);
+        Matcher mK = Pattern.compile("\"k\"\\s*:\\s*(\\d+)").matcher(jsonData);
+        int n = mN.find() ? Integer.parseInt(mN.group(1)) : 0;
+        int k = mK.find() ? Integer.parseInt(mK.group(1)) : 0;
+
+        List<BigInteger> xVals = new ArrayList<>();
+        List<BigInteger> yVals = new ArrayList<>();
+
+        // Regex to capture "index": { "base": "...", "value": "..." }
+        Matcher m = Pattern.compile("\"(\\d+)\"\\s*:\\s*\\{[^}]*\"base\"\\s*:\\s*\"(\\d+)\"[^}]*\"value\"\\s*:\\s*\"([^\"]+)\"[^}]*\\}")
+                           .matcher(jsonData);
+
+        while (m.find() && xVals.size() < k) {
+            int idx = Integer.parseInt(m.group(1));
+            int base = Integer.parseInt(m.group(2));
+            String value = m.group(3);
+
+            BigInteger decimalValue = new BigInteger(value, base);
+
+            xVals.add(BigInteger.valueOf(idx));
+            yVals.add(decimalValue);
+        }
+
+        BigInteger C = lagrangeConstant(xVals, yVals);
+        System.out.println("Constant term (C) = " + C);
+    }
+
+    public static void main(String[] args) {
+        // === Testcase 1 ===
+        String json1 = "{"
+            + "\"keys\": {\"n\": 4, \"k\": 3},"
+            + "\"1\": {\"base\": \"10\", \"value\": \"4\"},"
+            + "\"2\": {\"base\": \"2\", \"value\": \"111\"},"
+            + "\"3\": {\"base\": \"10\", \"value\": \"12\"},"
+            + "\"6\": {\"base\": \"4\", \"value\": \"213\"}"
+            + "}";
+
+        // === Testcase 2 ===
+        String json2 = "{"
+            + "\"keys\": {\"n\": 10, \"k\": 7},"
+            + "\"1\": {\"base\": \"6\", \"value\": \"13444211440455345511\"},"
+            + "\"2\": {\"base\": \"15\", \"value\": \"aed7015a346d635\"},"
+            + "\"3\": {\"base\": \"15\", \"value\": \"6aeeb69631c227c\"},"
+            + "\"4\": {\"base\": \"16\", \"value\": \"e1b5e05623d881f\"},"
+            + "\"5\": {\"base\": \"8\", \"value\": \"316034514573652620673\"},"
+            + "\"6\": {\"base\": \"3\", \"value\": \"2122212201122002221120200210011020220200\"},"
+            + "\"7\": {\"base\": \"3\", \"value\": \"20120221122211000100210021102001201112121\"},"
+            + "\"8\": {\"base\": \"6\", \"value\": \"20220554335330240002224253\"},"
+            + "\"9\": {\"base\": \"12\", \"value\": \"45153788322a1255483\"},"
+            + "\"10\": {\"base\": \"7\", \"value\": \"1101613130313526312514143\"}"
+            + "}";
+
+        System.out.println("=== Testcase 1 ===");
+        solve(json1);
+
+        System.out.println("=== Testcase 2 ===");
+        solve(json2);
+    }
+}
+
+
+output:-
+=== Testcase 1 ===
+Constant term (C) = 3
+=== Testcase 2 ===
+Constant term (C) = -6290016743746469883
+
+=== Code Execution Successful ===
